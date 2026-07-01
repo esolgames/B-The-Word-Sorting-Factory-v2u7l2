@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The Word Sorting Factory - ESOL Comparative Sorter</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .tech-font {
+            font-family: 'Share Tech Mono', monospace;
+        }
+        /* Custom Keyframe Animations */
+        @keyframes conveyor-slide {
+            0% { background-position-y: 0px; }
+            100% { background-position-y: 40px; }
+        }
+        .conveyor-belt-track {
+            background-image: linear-gradient(45deg, #1e293b 25%, transparent 25%, transparent 50%, #1e293b 50%, #1e293b 75%, transparent 75%, transparent);
+            background-size: 40px 40px;
+            animation: conveyor-slide 2s linear infinite;
+        }
+        .conveyor-belt-track.paused {
+            animation-play-state: paused;
+        }
+        @keyframes morph-glow {
+            0% { transform: scale(1); filter: drop-shadow(0 0 0px rgba(52, 211, 153, 0)); }
+            50% { transform: scale(1.15); filter: drop-shadow(0 0 15px rgba(52, 211, 153, 0.8)); }
+            100% { transform: scale(1); filter: drop-shadow(0 0 0px rgba(52, 211, 153, 0)); }
+        }
+        .morph-active {
+            animation: morph-glow 0.8s ease-in-out;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .error-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-3 md:p-6">
+
+    <div class="w-full max-w-md md:max-w-4xl bg-slate-900 rounded-[2rem] shadow-2xl border-4 border-slate-800 overflow-hidden flex flex-col md:flex-row min-h-[660px]">
+        
+        <!-- LEFT PANEL: FACTORY CONTROL & STATS -->
+        <div class="w-full md:w-5/12 bg-slate-950 p-6 flex flex-col justify-between border-b md:border-b-0 md:border-r-4 border-slate-800">
+            <div>
+                <!-- Brand Header -->
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="bg-indigo-600 text-white p-2.5 rounded-2xl shadow-lg shadow-indigo-600/30 flex items-center justify-center">
+                        <i class="fa-solid fa-gears text-xl animate-spin" style="animation-duration: 8s;"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-sm font-black uppercase tracking-widest text-indigo-400 tech-font">FACTORY LEVEL 01</h1>
+                        <p class="text-xs text-slate-400">Comparative Spelling Sorter</p>
+                    </div>
+                </div>
+
+                <!-- Shift Status Monitor -->
+                <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800 mb-6">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Shift Completion</span>
+                        <span id="word-counter" class="text-xs text-indigo-400 font-extrabold tech-font">0 / 12 sorted</span>
+                    </div>
+                    <div class="flex items-baseline gap-1.5">
+                        <span id="efficiency-val" class="text-3xl font-black text-emerald-400 tracking-tight tech-font">100%</span>
+                        <span class="text-[10px] text-slate-500 font-bold uppercase">Accuracy Rating</span>
+                    </div>
+                    <!-- ProgressBar -->
+                    <div class="w-full bg-slate-800 h-3 rounded-full mt-3 overflow-hidden p-[2px]">
+                        <div id="shift-progress" class="bg-gradient-to-r from-indigo-500 to-emerald-500 h-full w-0 transition-all duration-300 rounded-full"></div>
+                    </div>
+                </div>
+
+                <!-- Quick Help / Rule Matrix helper -->
+                <div class="space-y-3">
+                    <span class="text-[10px] uppercase font-black text-slate-500 tracking-wider flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-info text-indigo-400"></i> Spelling Constraints Helper
+                    </span>
+
+                    <div id="rule-box-er" class="bg-slate-900/60 p-3 rounded-xl border border-slate-800/80 transition-all">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-slate-300">[ + er ] Rule</span>
+                            <span class="text-[10px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">1 Syllable</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Add <strong class="text-indigo-400">er</strong> for short words (e.g., cheap ➔ cheap<strong class="text-indigo-400">er</strong>).</p>
+                    </div>
+
+                    <div id="rule-box-y" class="bg-slate-900/60 p-3 rounded-xl border border-slate-800/80 transition-all">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-slate-300">[ y ➔ ier ] Rule</span>
+                            <span class="text-[10px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">Ends in Y</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Drop <strong class="text-indigo-400">y</strong>, add <strong class="text-indigo-400">ier</strong> (e.g., heavy ➔ heav<strong class="text-indigo-400">ier</strong>).</p>
+                    </div>
+
+                    <div id="rule-box-more" class="bg-slate-900/60 p-3 rounded-xl border border-slate-800/80 transition-all">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-slate-300">[ MORE + ... ] Rule</span>
+                            <span class="text-[10px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">2+ Syllables</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Use <strong class="text-indigo-400">more</strong> before long words (e.g., more expensive).</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Speaker speed & volume help footer -->
+            <div class="mt-6 pt-4 border-t border-slate-800 flex justify-between items-center text-[11px] text-slate-400">
+                <button onclick="changeAudioSpeed()" class="hover:text-indigo-400 transition-colors flex items-center gap-1.5 font-bold">
+                    <i class="fa-solid fa-volume-high"></i> Speed: <span id="speed-indicator">Normal</span>
+                </button>
+                <button onclick="openTutorial()" class="hover:text-indigo-400 transition-colors font-bold flex items-center gap-1">
+                    <i class="fa-solid fa-circle-question"></i> Help Info
+                </button>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL: GAMEPLAY INTERFACE -->
+        <div class="w-full md:w-7/12 p-4 md:p-6 flex flex-col justify-between bg-slate-900 relative">
+            
+            <!-- Target Adjective Conveyor Lane -->
+            <div class="flex-grow flex flex-col justify-between items-center relative py-4">
+                
+                <!-- Printing Press / Dispenser Head Visual -->
+                <div class="w-full bg-slate-950 p-3 rounded-2xl border border-slate-800 flex items-center justify-between shadow-inner">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-pulse"></span>
+                        <span class="text-[10px] font-black uppercase tracking-widest text-slate-400">Dispenser Active</span>
+                    </div>
+                    <div class="flex gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-slate-800"></span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-slate-800"></span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-slate-800"></span>
+                    </div>
+                </div>
+
+                <!-- Vertical Conveyor System Column -->
+                <div class="relative w-full max-w-[280px] h-[280px] bg-slate-950 rounded-2xl border-2 border-slate-800/80 overflow-hidden flex flex-col items-center justify-center my-4">
+                    
+                    <!-- Scrolling track graphics -->
+                    <div id="conveyor-left" class="absolute left-0 top-0 bottom-0 w-3 conveyor-belt-track border-r border-slate-800"></div>
+                    <div id="conveyor-right" class="absolute right-0 top-0 bottom-0 w-3 conveyor-belt-track border-l border-slate-800"></div>
+
+                    <!-- Sensor finish danger line at bottom of conveyor belt -->
+                    <div class="absolute bottom-6 left-3 right-3 h-1 bg-rose-950 border-t border-rose-500/50 flex items-center justify-center">
+                        <span class="text-[8px] tracking-widest text-rose-500 font-extrabold uppercase animate-pulse">INK DRYING LIMIT</span>
+                    </div>
+
+                    <!-- FALLING WORD BUBBLE -->
+                    <div id="word-bubble" class="absolute cursor-pointer select-none active:scale-95 transition-transform bg-gradient-to-b from-indigo-500 to-indigo-600 rounded-2xl p-[3px] shadow-xl shadow-indigo-950/40 z-10 flex items-center justify-center" style="top: 10px; width: 150px;">
+                        <div class="bg-slate-900 w-full h-full rounded-xl py-3 px-2 flex flex-col items-center justify-center border border-indigo-400/30">
+                            <span id="current-word-text" class="text-lg font-black text-white tracking-wide">heavy</span>
+                            <span class="text-[9px] uppercase tracking-wider text-indigo-400 font-bold mt-1">
+                                <i class="fa-solid fa-volume-high"></i> Pronounce
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Context example overlay card (for ESOL spelling context) -->
+                    <div class="absolute top-2 left-6 right-6 text-center pointer-events-none">
+                        <span class="text-[9px] text-slate-500 uppercase tracking-widest font-black block">Original Adjective</span>
+                    </div>
+                </div>
+
+                <!-- Dialogue / Translation Sentence Output area -->
+                <div class="w-full bg-slate-950/80 rounded-2xl p-4 border border-slate-800 text-center min-h-[75px] flex flex-col justify-center">
+                    <span class="text-[9px] uppercase tracking-wider text-indigo-500 font-black block mb-1">Sentence Generator</span>
+                    <p id="sentence-preview" class="text-xs text-slate-300 italic font-medium leading-relaxed">
+                        "The gray refrigerator is heavier than the white one."
+                    </p>
+                </div>
+
+            </div>
+
+            <!-- THREE LANDING ROUTING BAYS (Thumb-friendly buttons at base of screen) -->
+            <div class="mt-4">
+                <span class="text-[10px] uppercase font-black text-slate-500 tracking-wider text-center block mb-2">
+                    Route active adjective to spelling suffix lane:
+                </span>
+                
+                <div class="grid grid-cols-3 gap-3">
+                    
+                    <!-- LANE 1: + er -->
+                    <button onclick="routeWord('plus-er')" class="bg-slate-950 hover:bg-slate-800 border-2 border-amber-500/30 hover:border-amber-500 rounded-2xl p-3 flex flex-col items-center justify-center gap-1.5 transition-all active:scale-95 text-center group">
+                        <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center text-sm font-black group-hover:bg-amber-500 group-hover:text-slate-950 transition-colors">
+                            -er
+                        </div>
+                        <span class="text-[10px] font-black uppercase text-amber-400 tracking-wider">[ + er ]</span>
+                        <span class="text-[8px] text-slate-500 font-bold">1 Syllable</span>
+                    </button>
+
+                    <!-- LANE 2: y -> ier -->
+                    <button onclick="routeWord('y-to-ier')" class="bg-slate-950 hover:bg-slate-800 border-2 border-emerald-500/30 hover:border-emerald-500 rounded-2xl p-3 flex flex-col items-center justify-center gap-1.5 transition-all active:scale-95 text-center group">
+                        <div class="w-8 h-8 rounded-xl bg-emerald-50/10 text-emerald-400 flex items-center justify-center text-sm font-black group-hover:bg-emerald-500 group-hover:text-slate-950 transition-colors">
+                            -ier
+                        </div>
+                        <span class="text-[10px] font-black uppercase text-emerald-400 tracking-wider">[ y ➔ ier ]</span>
+                        <span class="text-[8px] text-slate-500 font-bold">Ends in Y</span>
+                    </button>
+
+                    <!-- LANE 3: more + adjective -->
+                    <button onclick="routeWord('more')" class="bg-slate-950 hover:bg-slate-800 border-2 border-indigo-500/30 hover:border-indigo-500 rounded-2xl p-3 flex flex-col items-center justify-center gap-1.5 transition-all active:scale-95 text-center group">
+                        <div class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center text-xs font-black group-hover:bg-indigo-500 group-hover:text-slate-950 transition-colors">
+                            MORE
+                        </div>
+                        <span class="text-[10px] font-black uppercase text-indigo-400 tracking-wider">[ MORE ]</span>
+                        <span class="text-[8px] text-slate-500 font-bold">2+ Syllables</span>
+                    </button>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ONBOARDING FACTORY TUTORIAL MODAL -->
+    <div id="tutorial-modal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 rounded-[2.5rem] max-w-sm w-full p-6 shadow-2xl border-4 border-slate-800 text-center">
+            <div class="w-16 h-16 bg-indigo-600/10 text-indigo-400 rounded-2xl flex items-center justify-center mx-auto mb-4 text-3xl border border-indigo-500/20">
+                <i class="fa-solid fa-gears animate-spin" style="animation-duration: 6s;"></i>
+            </div>
+            <h3 class="font-black text-2xl text-white tracking-wide tech-font">COMPARATIVE PRINTER</h3>
+            <p class="text-sm text-slate-400 mt-1 mb-6">
+                Complete printing tasks before the ink dries on the conveyor belt!
+            </p>
+            <div class="space-y-3 text-left text-xs text-slate-300 mb-6 bg-slate-950 p-4 rounded-2xl border border-slate-800">
+                <div class="flex gap-3">
+                    <span class="font-extrabold text-indigo-400 tech-font">1.</span>
+                    <span>An adjective like <strong class="text-white">"heavy"</strong> rolls down the conveyor belt.</span>
+                </div>
+                <div class="flex gap-3">
+                    <span class="font-extrabold text-indigo-400 tech-font">2.</span>
+                    <span>Route it to the correct spelling suffix lane before it hits the bottom line!</span>
+                </div>
+                <div class="flex gap-3">
+                    <span class="font-extrabold text-indigo-400 tech-font">3.</span>
+                    <span>Correctly sorted words instantly morph into their comparative form!</span>
+                </div>
+            </div>
+            <button onclick="closeTutorial()" class="w-full bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-white font-extrabold py-4 px-6 rounded-2xl transition-all shadow-lg shadow-indigo-600/20 tech-font tracking-wider">
+                START PRODUCTION SHIFT
+            </button>
+        </div>
+    </div>
+
+    <!-- GAME OVER / REPORT CARD MODAL -->
+    <div id="report-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 rounded-[2.5rem] max-w-md w-full p-6 md:p-8 shadow-2xl border-4 border-slate-800 text-center">
+            <div class="w-20 h-20 bg-emerald-500/10 text-emerald-400 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl border border-emerald-500/20 animate-bounce">
+                <i class="fa-solid fa-square-poll-vertical"></i>
+            </div>
+            <h3 class="font-black text-3xl text-white tracking-tight tech-font">SHIFT COMPLETED!</h3>
+            <span class="text-xs uppercase tracking-widest font-extrabold text-indigo-400">Certified Printing Agent</span>
+
+            <p class="text-sm text-slate-400 mt-2 mb-6">
+                You successfully sorted adjectives into correct spelling constraints!
+            </p>
+
+            <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800 flex justify-around mb-6 text-center">
+                <div>
+                    <span class="block text-xs font-semibold text-slate-500">Words Sorted</span>
+                    <span class="text-2xl font-black text-indigo-400 tech-font" id="final-sorted-count">0 / 0</span>
+                </div>
+                <div class="border-l border-slate-800"></div>
+                <div>
+                    <span class="block text-xs font-semibold text-slate-500 font-medium">Final Accuracy</span>
+                    <span class="text-2xl font-black text-emerald-400 tech-font" id="final-accuracy-val">100%</span>
+                </div>
+            </div>
+
+            <button onclick="restartShift()" class="w-full bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-white font-extrabold py-4 px-6 rounded-2xl transition-all shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-2 tech-font tracking-widest">
+                <i class="fa-solid fa-rotate-left"></i> RESTART NEXT SHIFT
+            </button>
+        </div>
+    </div>
+
+    <!-- Custom Alert Notification banner -->
+    <div id="alert-banner" class="fixed top-4 left-1/2 -translate-x-1/2 bg-slate-950 text-white text-xs font-bold px-4 py-3.5 rounded-2xl shadow-2xl border-2 border-slate-800 flex items-center gap-2.5 transform translate-y-[-100px] opacity-0 transition-all duration-300 z-50">
+        <i id="alert-icon" class="fa-solid fa-circle-exclamation text-indigo-400"></i>
+        <span id="alert-message">System check...</span>
+    </div>
+
+    <script>
+        // --- ADULT ESOL GRAMMAR DATABASE (Lesson B spelling focus) ---
+        const ADJECTIVES = [
+            { word: "heavy", category: "y-to-ier", comparative: "heavier", sentence: "The grey refrigerator is heavy, but the stainless double-door fridge is heavier." },
+            { word: "cheap", category: "plus-er", comparative: "cheaper", sentence: "This red chair is $15. It is cheaper than the $120 oak armchair!" },
+            { word: "comfortable", category: "more", comparative: "more comfortable", sentence: "The plaid armchair is nice, but the velvet sofa is more comfortable." },
+            { word: "pretty", category: "y-to-ier", comparative: "prettier", sentence: "I think the blue floral lamp is prettier than the plain black desk lamp." },
+            { word: "expensive", category: "more", comparative: "more expensive", sentence: "A commercial stove is $1,850. It is more expensive than an apartment model." },
+            { word: "big", category: "plus-er", comparative: "bigger", sentence: "The dining table seats 8 people. It is bigger than the kitchen table." },
+            { word: "tall", category: "plus-er", comparative: "taller", sentence: "The floor lamp is 180cm. It is taller than the 40cm desk lamp." },
+            { word: "dirty", category: "y-to-ier", comparative: "dirtier", sentence: "This used table from the secondhand store is dirty, but that one is even dirtier." },
+            { word: "beautiful", category: "more", comparative: "more beautiful", sentence: "Greg's furniture store window is beautiful, but Perry's is more beautiful." },
+            { word: "short", category: "plus-er", comparative: "shorter", sentence: "The standing lamp is tall, but the desk lamp is shorter." },
+            { word: "easy", category: "y-to-ier", comparative: "easier", sentence: "English grammar is difficult, but learning comparatives with games is easier." },
+            { word: "modern", category: "more", comparative: "more modern", sentence: "The single-door fridge is standard, but the double-door model is more modern." }
+        ];
+
+        // --- CORE APPLICATION STATE ---
+        let adjectivePool = [...ADJECTIVES];
+        let currentWordIndex = 0;
+        let sortedCount = 0;
+        let mistakes = 0;
+        let speechSpeed = 0.95; // ESOL supportive speech rate
+        let conveyorInterval = null;
+        let conveyorProgress = 0; // percentage height (0 top to 100 limit)
+        let isBeltPaused = false;
+        let speedMultiplier = 1; // speeds up slightly as levels advance
+
+        // --- WEB AUDIO SYNTHESIZERS (Zero external asset footprint) ---
+        const SoundFX = {
+            playDrop: function() {
+                try {
+                    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(250, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(150, ctx.currentTime + 0.15);
+                    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.15);
+                } catch(e){}
+            },
+            playMorph: function() {
+                try {
+                    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    const osc1 = ctx.createOscillator();
+                    const osc2 = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    
+                    osc1.type = 'sine';
+                    osc1.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
+                    osc1.frequency.exponentialRampToValueAtTime(1046.50, ctx.currentTime + 0.25); // C6
+
+                    osc2.type = 'triangle';
+                    osc2.frequency.setValueAtTime(659.25, ctx.currentTime); // E5
+                    osc2.frequency.exponentialRampToValueAtTime(1318.51, ctx.currentTime + 0.3); // E6
+
+                    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+
+                    osc1.connect(gain);
+                    osc2.connect(gain);
+                    gain.connect(ctx.destination);
+
+                    osc1.start();
+                    osc2.start();
+                    osc1.stop(ctx.currentTime + 0.35);
+                    osc2.stop(ctx.currentTime + 0.35);
+                } catch(e){}
+            },
+            playJamError: function() {
+                try {
+                    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(180, ctx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(90, ctx.currentTime + 0.4);
+                    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.45);
+                } catch(e){}
+            }
+        };
+
+        // --- LIFECYCLE INITIALIZER ---
+        window.addEventListener('load', () => {
+            shuffleArray(adjectivePool);
+            
+            // Register click listener to speak original adjective when clicking active bubble
+            document.getElementById('word-bubble').addEventListener('click', () => {
+                speakActiveWord();
+            });
+
+            // If user has not completed onboarding session, show help modal
+            if (!localStorage.getItem('esol_word_factory_onboarding')) {
+                openTutorial();
+            } else {
+                closeTutorial();
+            }
+        });
+
+        // --- GAMEPLAY LOOPS & GRAPHICS MANAGEMENT ---
+        function startConveyorBelt() {
+            clearInterval(conveyorInterval);
+            conveyorProgress = 10; // Reset height to near top
+            isBeltPaused = false;
+            
+            // Remove pause state visuals
+            document.getElementById('conveyor-left').classList.remove('paused');
+            document.getElementById('conveyor-right').classList.remove('paused');
+
+            const bubble = document.getElementById('word-bubble');
+            bubble.style.top = `${conveyorProgress}px`;
+            bubble.className = "absolute cursor-pointer select-none active:scale-95 transition-all bg-gradient-to-b from-indigo-500 to-indigo-600 rounded-2xl p-[3px] shadow-xl shadow-indigo-950/40 z-10 flex items-center justify-center";
+
+            // Loop to increment fall tick
+            conveyorInterval = setInterval(() => {
+                if (isBeltPaused) return;
+
+                conveyorProgress += 0.8 * speedMultiplier; // falling rate
+                bubble.style.top = `${conveyorProgress}px`;
+
+                // Calculate danger limits (conveyor container is 280px high, bubble hits bottom line)
+                if (conveyorProgress >= 210) {
+                    clearInterval(conveyorInterval);
+                    handleInkDryFailure();
+                }
+            }, 50);
+        }
+
+        function handleInkDryFailure() {
+            isBeltPaused = true;
+            mistakes++;
+            SoundFX.playJamError();
+            
+            const activeData = adjectivePool[currentWordIndex];
+            showRuleGlowHighlight(activeData.category);
+
+            showToast("Conveyor Jam! Ink dried before routing.", "fa-clock");
+            
+            // Give visual bounce failure cue
+            const bubble = document.getElementById('word-bubble');
+            bubble.classList.add('error-shake');
+            setTimeout(() => {
+                bubble.classList.remove('error-shake');
+                // Restart conveyor loop for current word so they get another attempt
+                startConveyorBelt();
+            }, 1000);
+        }
+
+        function loadNextWord() {
+            if (currentWordIndex >= adjectivePool.length) {
+                conveyVictoryShift();
+                return;
+            }
+
+            // Load word properties
+            const data = adjectivePool[currentWordIndex];
+            document.getElementById('current-word-text').innerText = data.word;
+            
+            // Setup dynamic ESOL scaffolding preview sentence
+            document.getElementById('sentence-preview').innerHTML = `
+                <span class="text-slate-500">Wait to sort...</span>
+            `;
+
+            // Clear previous highlight classes
+            resetRuleGlowHighlights();
+
+            // Trigger enter audio chimes
+            SoundFX.playDrop();
+
+            // Start vertical transit
+            startConveyorBelt();
+        }
+
+        // --- ROUTING ACTIONS ---
+        function routeWord(categoryChoice) {
+            if (isBeltPaused) return;
+
+            const activeData = adjectivePool[currentWordIndex];
+            const bubble = document.getElementById('word-bubble');
+
+            if (categoryChoice === activeData.category) {
+                // Correct!
+                isBeltPaused = true;
+                clearInterval(conveyorInterval);
+
+                // Morph word bubble representation to comparative form instantly
+                document.getElementById('current-word-text').innerText = activeData.comparative.toUpperCase();
+                bubble.className = "absolute cursor-pointer select-none transition-all bg-gradient-to-b from-emerald-500 to-emerald-600 rounded-2xl p-[3px] shadow-2xl z-20 flex items-center justify-center morph-active";
+
+                SoundFX.playMorph();
+                speakComparativeWord(activeData.comparative);
+
+                // Populate interactive visual sentence
+                document.getElementById('sentence-preview').innerHTML = `
+                    <strong class="text-emerald-400 font-extrabold">Correct Spelling Form:</strong> <br>
+                    "${activeData.sentence.replace(activeData.comparative, `<strong class="text-indigo-400 underline">${activeData.comparative}</strong>`)}"
+                `;
+
+                // Animation drop into scoring bin
+                setTimeout(() => {
+                    bubble.style.top = "300px";
+                    bubble.style.opacity = "0";
+
+                    setTimeout(() => {
+                        sortedCount++;
+                        currentWordIndex++;
+                        
+                        // Slowly increase speed as accuracy is proven
+                        speedMultiplier = 1 + (sortedCount * 0.05);
+
+                        updateHUD();
+                        loadNextWord();
+                        bubble.style.opacity = "1";
+                    }, 350);
+
+                }, 1800);
+
+            } else {
+                // Incorrect routing
+                isBeltPaused = true;
+                mistakes++;
+                SoundFX.playJamError();
+
+                // Highlight the correct rule card to guide learner
+                showRuleGlowHighlight(activeData.category);
+
+                showToast("Incorrect rule! Review the spelling rules.", "fa-circle-xmark");
+
+                bubble.classList.add('error-shake');
+                setTimeout(() => {
+                    bubble.classList.remove('error-shake');
+                    isBeltPaused = false; // resume drop
+                }, 1000);
+            }
+        }
+
+        // --- GRAMMAR CUE HIGHLIGHTING ---
+        function showRuleGlowHighlight(category) {
+            resetRuleGlowHighlights();
+            let targetCard = null;
+
+            if (category === 'plus-er') {
+                targetCard = document.getElementById('rule-box-er');
+            } else if (category === 'y-to-ier') {
+                targetCard = document.getElementById('rule-box-y');
+            } else if (category === 'more') {
+                targetCard = document.getElementById('rule-box-more');
+            }
+
+            if (targetCard) {
+                targetCard.className = "bg-indigo-950 p-3 rounded-xl border-2 border-indigo-500 shadow-lg shadow-indigo-500/20 transition-all scale-[1.03]";
+            }
+        }
+
+        function resetRuleGlowHighlights() {
+            document.getElementById('rule-box-er').className = "bg-slate-900/60 p-3 rounded-xl border border-slate-800/80 transition-all";
+            document.getElementById('rule-box-y').className = "bg-slate-900/60 p-3 rounded-xl border border-slate-800/80 transition-all";
+            document.getElementById('rule-box-more').className = "bg-slate-900/60 p-3 rounded-xl border border-slate-800/80 transition-all";
+        }
+
+        // --- PROGRESS AND SCORE UPDATE PANEL ---
+        function updateHUD() {
+            document.getElementById('word-counter').innerText = `${sortedCount} / ${adjectivePool.length} sorted`;
+            const percentage = (sortedCount / adjectivePool.length) * 100;
+            document.getElementById('shift-progress').style.width = `${percentage}%`;
+
+            // Calculate live efficiency accuracy
+            const totalAttempts = sortedCount + mistakes;
+            const accuracy = totalAttempts === 0 ? 100 : Math.round((sortedCount / totalAttempts) * 100);
+            document.getElementById('efficiency-val').innerText = `${accuracy}%`;
+
+            // Color code efficiency meter
+            const efficiencyNode = document.getElementById('efficiency-val');
+            if (accuracy >= 85) {
+                efficiencyNode.className = "text-3xl font-black text-emerald-400 tracking-tight tech-font";
+            } else if (accuracy >= 65) {
+                efficiencyNode.className = "text-3xl font-black text-amber-400 tracking-tight tech-font";
+            } else {
+                efficiencyNode.className = "text-3xl font-black text-rose-500 tracking-tight tech-font";
+            }
+        }
+
+        function conveyVictoryShift() {
+            clearInterval(conveyorInterval);
+            isBeltPaused = true;
+
+            const totalAttempts = sortedCount + mistakes;
+            const finalAccuracy = totalAttempts === 0 ? 100 : Math.round((sortedCount / totalAttempts) * 100);
+
+            document.getElementById('final-sorted-count').innerText = `${sortedCount} / ${adjectivePool.length}`;
+            document.getElementById('final-accuracy-val').innerText = `${finalAccuracy}%`;
+
+            document.getElementById('report-modal').classList.remove('hidden');
+        }
+
+        // --- ORAL MODELING / TTS AUDIO (Perfect for ESOL pronunciation) ---
+        function speakActiveWord() {
+            if (!('speechSynthesis' in window) || isBeltPaused) return;
+            const data = adjectivePool[currentWordIndex];
+            
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(data.word);
+            utterance.lang = 'en-US';
+            utterance.rate = speechSpeed;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function speakComparativeWord(word) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(word);
+            utterance.lang = 'en-US';
+            utterance.rate = speechSpeed;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function changeAudioSpeed() {
+            const ind = document.getElementById('speed-indicator');
+            if (speechSpeed === 0.95) {
+                speechSpeed = 0.7;
+                ind.innerText = "Slow 🐢";
+                showToast("Synthesizer speed set to slow", "fa-sliders");
+            } else {
+                speechSpeed = 0.95;
+                ind.innerText = "Normal";
+                showToast("Synthesizer speed set to normal", "fa-sliders");
+            }
+        }
+
+        // --- UTILITY SYSTEM POPUPS (Strictly avoiding standard window alerts) ---
+        function showToast(message, iconName) {
+            const banner = document.getElementById('alert-banner');
+            const bannerMsg = document.getElementById('alert-message');
+            const bannerIcon = document.getElementById('alert-icon');
+
+            bannerMsg.innerText = message;
+            bannerIcon.className = `fa-solid ${iconName} text-indigo-400 text-sm`;
+
+            banner.style.transform = 'translateY(0px)';
+            banner.style.opacity = '1';
+
+            setTimeout(() => {
+                banner.style.transform = 'translateY(-100px)';
+                banner.style.opacity = '0';
+            }, 2600);
+        }
+
+        function restartShift() {
+            document.getElementById('report-modal').classList.add('hidden');
+            currentWordIndex = 0;
+            sortedCount = 0;
+            mistakes = 0;
+            speedMultiplier = 1;
+            
+            shuffleArray(adjectivePool);
+            updateHUD();
+            loadNextWord();
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function openTutorial() {
+            document.getElementById('tutorial-modal').classList.remove('hidden');
+        }
+
+        function closeTutorial() {
+            localStorage.setItem('esol_word_factory_onboarding', 'completed');
+            document.getElementById('tutorial-modal').classList.add('hidden');
+            restartShift();
+        }
+    </script>
+</body>
+</html>
